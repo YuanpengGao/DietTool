@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>减脂增肌饮食推荐器</title>
+    <style>
+        :root {
+            --primary: #4CAF50;
+            --protein: #e74c3c;
+            --carb: #f1c40f;
+            --fat: #e67e22;
+            --bg: #f5f7fa;
+        }
+        body { font-family: 'PingFang SC', sans-serif; background: var(--bg); margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { text-align: center; color: #2c3e50; }
+        
+        /* 输入区域 */
+        .input-section {
+            background: white; padding: 20px; border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px;
+            display: flex; justify-content: space-around; flex-wrap: wrap; gap: 10px;
+        }
+        .input-group { display: flex; flex-direction: column; align-items: center; }
+        .input-group label { font-size: 14px; margin-bottom: 5px; font-weight: bold; }
+        .input-group input { 
+            width: 80px; padding: 8px; border: 2px solid #ddd; border-radius: 8px; text-align: center; 
+        }
+        button {
+            width: 100%; margin-top: 15px; padding: 12px; border: none;
+            background: var(--primary); color: white; border-radius: 8px;
+            font-size: 16px; cursor: pointer; transition: 0.3s;
+        }
+        button:hover { background: #45a049; }
+
+        /* 卡片展示区 */
+        .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+        .card {
+            background: white; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); transition: 0.3s;
+        }
+        .card-header { padding: 10px; text-align: center; color: white; font-weight: bold; }
+        .card-body { padding: 15px; }
+        .food-name { font-size: 20px; font-weight: bold; margin-bottom: 10px; display: block; }
+        .weight-badge { 
+            background: #eee; padding: 4px 8px; border-radius: 4px; 
+            font-size: 18px; color: var(--primary); font-weight: bold;
+        }
+        .nutrients { font-size: 12px; color: #666; margin: 10px 0; line-height: 1.6; }
+        .methods { font-size: 13px; background: #fff9db; padding: 8px; border-radius: 5px; }
+        
+        /* 颜色分类 */
+        .bg-protein { background: var(--protein); }
+        .bg-carb { background: var(--carb); }
+        .bg-fat { background: var(--fat); }
+        .bg-fiber { background: #27ae60; }
+        
+        /* 营养汇总框 */
+        .summary-box {
+            background: white; padding: 20px; border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-top: 20px;
+            border-left: 5px solid var(--primary);
+        }
+        .summary-box h3 { margin-top: 0; color: #2c3e50; }
+        .summary-row { display: flex; gap: 20px; flex-wrap: wrap; margin: 10px 0; }
+        .summary-item { font-size: 15px; }
+        .summary-item strong { color: var(--primary); }
+        .oil-row { margin-top: 8px; font-size: 14px; color: #555; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .oil-row strong { color: var(--primary); }
+        .oil-input {
+            width: 50px; padding: 6px 4px; border: 2px solid #ddd; border-radius: 8px;
+            text-align: center; font-size: 14px;
+        }
+        .fat-tip { background: #fff3e0; padding: 10px; border-radius: 8px; margin-top: 15px; color: #e65100; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🥗 减脂增肌饮食推荐器</h1>
+    
+    <div class="input-section">
+        <div class="input-group">
+            <label>蛋白质 (g)</label>
+            <input type="number" id="targetP" value="30">
+        </div>
+        <div class="input-group">
+            <label>碳水 (g)</label>
+            <input type="number" id="targetC" value="40">
+        </div>
+        <div class="input-group">
+            <label>脂肪 (g)</label>
+            <input type="number" id="targetF" value="10">
+        </div>
+        <div class="input-group">
+            <label>蔬菜 (g)</label>
+            <input type="number" id="targetVeg" value="250">
+        </div>
+        <button onclick="generateMeal()">生成本餐推荐食谱</button>
+    </div>
+
+    <div id="results" class="results"></div>
+
+    <div id="summary" class="summary-box" style="display:none;">
+        <h3>📊 本餐营养汇总</h3>
+        <div class="summary-row">
+            <span class="summary-item">碳水：<strong id="sumC">0</strong> g</span>
+            <span class="summary-item">蛋白质：<strong id="sumP">0</strong> g</span>
+            <span class="summary-item">脂肪：<strong id="sumF">0</strong> g</span>
+            <span class="summary-item">热量：<strong id="sumCal">0</strong> kcal</span>
+        </div>
+        <div class="summary-row oil-row">
+            按照每顿饭使用
+            <input type="number" class="oil-input" id="oilValue" value="8" min="0" max="50" onchange="updateOilSummary()" oninput="updateOilSummary()">
+            g 油，脂肪为 <strong id="sumFWithOil">0</strong> g，总热量为 <strong id="sumCalWithOil">0</strong> kcal
+        </div>
+        <div class="fat-tip">💡 建议适当补充优质脂肪（如坚果、牛油果、橄榄油等），以促进脂溶性维生素吸收及饱腹感。</div>
+    </div>
+</div>
+
+<script src="food-data.js"></script>
+<script>
+    let lastMealData = { actualP: 0, actualC: 0, actualF: 0 };
+
+    function calculateWeight(target, per100) {
+        if (per100 === 0) return 0;
+        return Math.round((target / per100) * 100);
+    }
+
+    function updateOilSummary() {
+        if (!lastMealData) return;
+        const oilEl = document.getElementById('oilValue');
+        const oilG = oilEl ? (parseInt(oilEl.value, 10) || 0) : 0;
+        const { actualP, actualC, actualF } = lastMealData;
+        const fatWithOil = actualF + oilG;
+        const caloriesWithOil = Math.round(actualP * 4 + actualC * 4 + fatWithOil * 9);
+        const sumF = document.getElementById('sumFWithOil');
+        const sumCal = document.getElementById('sumCalWithOil');
+        if (sumF) sumF.textContent = Math.round(fatWithOil * 10) / 10;
+        if (sumCal) sumCal.textContent = caloriesWithOil;
+    }
+
+    function generateMeal() {
+        const tp = parseFloat(document.getElementById('targetP').value) || 0;
+        const tc = parseFloat(document.getElementById('targetC').value) || 0;
+        const tf = parseFloat(document.getElementById('targetF').value) || 0;
+        const vegG = parseFloat(document.getElementById('targetVeg').value) || 250;
+
+        // 随机选择食物
+        const pFood = foodLibrary.proteins[Math.floor(Math.random() * foodLibrary.proteins.length)];
+        const cFood = foodLibrary.carbs[Math.floor(Math.random() * foodLibrary.carbs.length)];
+        const vFood = foodLibrary.vegetables[Math.floor(Math.random() * foodLibrary.vegetables.length)];
+
+        const pWeight = calculateWeight(tp, pFood.p);
+        const cWeight = calculateWeight(tc, cFood.c);
+        const vWeight = vegG;
+
+        // 计算实际碳蛋脂（每100g营养 × 克重/100）
+        const actualP = (pFood.p * pWeight + cFood.p * cWeight + vFood.p * vWeight) / 100;
+        const actualC = (pFood.c * pWeight + cFood.c * cWeight + vFood.c * vWeight) / 100;
+        const actualF = (pFood.f * pWeight + cFood.f * cWeight + vFood.f * vWeight) / 100;
+        const calories = Math.round(actualP * 4 + actualC * 4 + actualF * 9);
+
+        // 含烹调油的脂肪与热量（油量可调）
+        const oilEl = document.getElementById('oilValue');
+        let oilG = oilEl ? (parseInt(oilEl.value, 10) || 8) : 8;
+        oilG = Math.max(0, Math.min(50, oilG));
+        if (oilEl) oilEl.value = oilG;
+
+        const fatWithOil = actualF + oilG;
+        const caloriesWithOil = Math.round(actualP * 4 + actualC * 4 + fatWithOil * 9);
+
+        lastMealData = { actualP, actualC, actualF };
+
+        const resultsDiv = document.getElementById('results');
+        resultsDiv.innerHTML = `
+            ${createCard('蛋白质', pFood, pWeight, 'bg-protein')}
+            ${createCard('碳水化合物', cFood, cWeight, 'bg-carb')}
+            ${createCard('膳食纤维', vFood, vWeight, 'bg-fiber')}
+        `;
+
+        // 更新汇总框
+        document.getElementById('sumP').textContent = Math.round(actualP * 10) / 10;
+        document.getElementById('sumC').textContent = Math.round(actualC * 10) / 10;
+        document.getElementById('sumF').textContent = Math.round(actualF * 10) / 10;
+        document.getElementById('sumCal').textContent = calories;
+        document.getElementById('sumFWithOil').textContent = Math.round(fatWithOil * 10) / 10;
+        document.getElementById('sumCalWithOil').textContent = caloriesWithOil;
+        document.getElementById('summary').style.display = 'block';
+    }
+
+    function createCard(title, food, weight, cssClass) {
+        return `
+            <div class="card">
+                <div class="card-header ${cssClass}">${title}</div>
+                <div class="card-body">
+                    <span class="food-name">${food.name}</span>
+                    <div>需食用：<span class="weight-badge">${weight}g</span></div>
+                    <div class="nutrients">
+                        每100g含：P:${food.p}g | C:${food.c}g | F:${food.f}g<br>
+                        标签：${food.type}
+                    </div>
+                    <div class="methods">
+                        <strong>推荐做法：</strong><br>${food.methods}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 初始化运行一次
+    generateMeal();
+</script>
+
+</body>
+</html>
